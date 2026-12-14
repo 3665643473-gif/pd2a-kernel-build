@@ -39,10 +39,10 @@ sync_projects=(
   prebuilts/build-tools
   prebuilts/kernel-build-tools
 )
-if ! repo sync -c --no-tags --no-clone-bundle --depth=1 -j4 "${sync_projects[@]}"; then
+if ! repo sync -c --no-tags --no-clone-bundle -j4 "${sync_projects[@]}"; then
   echo "Initial repo sync failed; retrying once after a short delay."
   sleep 15
-  repo sync -c --no-tags --no-clone-bundle --depth=1 -j4 "${sync_projects[@]}"
+  repo sync -c --no-tags --no-clone-bundle -j4 "${sync_projects[@]}"
 fi
 
 SOURCE_COMMIT="$(git -C common rev-parse HEAD)"
