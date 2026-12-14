@@ -1,0 +1,42 @@
+name: stock-build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pd2a-stock-build
+  cancel-in-progress: false
+
+jobs:
+  stock:
+    name: Build and verify the unmodified PD2A GKI baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out build scripts
+        uses: actions/checkout@v4
+
+      - name: Install host build prerequisites
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            repo git curl python3 make bc bison flex rsync cpio kmod lz4 \
+            libssl-dev libelf-dev libdw-dev libncurses-dev pahole xz-utils
+          git config --global user.name "PD2A Cloud Build"
+          git config --global user.email "pd2a-build@users.noreply.github.com"
+          git config --global color.ui false
+
+      - name: Build stock kernel and enforce config/ABI gates
+        run: bash scripts/build_stock.sh
+
+      - name: Upload outputs and failure diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pd2a-stock-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14
