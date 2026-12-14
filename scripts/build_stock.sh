@@ -86,6 +86,10 @@ grep -q "clang version 12.0.5" "$ARTIFACTS/toolchain-version.txt"
 # Generate the official combined KMI list and raw whitelist without disabling trimming.
 (
   cd "$AOSP"
+  # AOSP build configs optionally append to unset variables such as KCFLAGS.
+  # They are not nounset-clean; keep this compatibility exception local to
+  # config loading/symbol-list generation, without changing any build gate.
+  set +u
   export ROOT_DIR="$AOSP" KERNEL_DIR=common
   source common/build.config.gki.aarch64
   ./build/copy_symbols.sh "$WORK/abi_symbollist" "$AOSP/common" \
