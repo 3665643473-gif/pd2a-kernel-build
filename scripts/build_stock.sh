@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-EXPECTED_SOURCE_PREFIX="6efebf1322d6"
+EXPECTED_SOURCE_COMMIT="6efebf1322d6e6bedae2eb867caecdcf4474bc27"
 EXPECTED_CONFIG_SHA256="b1817983792a6a63d0118e02a4d67115b17394242e73c1f630df2ef1fb0163cb"
 EXPECTED_SYMVERS_SHA256="9beb911d36b2dee59282430b5ad64fad4bc8376cd007c69863ea436da4f73b59"
 EXPECTED_STOCK_IMAGE_SHA256="f3b90f7cfa0495bdd647262c840c683b66f4c65569fca9376c6d2851b8bb3154"
@@ -31,6 +31,20 @@ cd "$AOSP"
 repo init --depth=1 -u https://android.googlesource.com/kernel/manifest \
   -b common-android12-5.10-2024-01
 
+# The historical manifest still names the now-deleted common branch
+# android12-5.10-2024-01. Override only that project with the exact verified
+# source commit; keep all build tools and prebuilts at their manifest versions.
+mkdir -p .repo/local_manifests
+cat > .repo/local_manifests/pd2a-pin.xml <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remove-project name="kernel/common" />
+  <project path="common" name="kernel/common"
+    revision="$EXPECTED_SOURCE_COMMIT" />
+</manifest>
+EOF
+cp .repo/local_manifests/pd2a-pin.xml "$ARTIFACTS/common-pin-manifest.xml"
+
 sync_projects=(
   build
   common
@@ -39,6 +53,8 @@ sync_projects=(
   prebuilts/build-tools
   prebuilts/kernel-build-tools
 )
+# Shallow history is selected by repo init --depth=1 above. repo sync 2.74
+# does not expose its own --depth option, so do not pass it here.
 if ! repo sync -c --no-tags --no-clone-bundle -j4 "${sync_projects[@]}"; then
   echo "Initial repo sync failed; retrying once after a short delay."
   sleep 15
@@ -46,7 +62,7 @@ if ! repo sync -c --no-tags --no-clone-bundle -j4 "${sync_projects[@]}"; then
 fi
 
 SOURCE_COMMIT="$(git -C common rev-parse HEAD)"
-[[ "$SOURCE_COMMIT" == "$EXPECTED_SOURCE_PREFIX"* ]] || {
+[[ "$SOURCE_COMMIT" == "$EXPECTED_SOURCE_COMMIT" ]] || {
   echo "Unexpected kernel/common commit: $SOURCE_COMMIT" >&2
   exit 1
 }
