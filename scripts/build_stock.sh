@@ -107,6 +107,11 @@ cp "$WORK/abi_symbollist" "$ARTIFACTS/abi_symbollist"
 printf '%s\n' '-00019-g6efebf1322d6-ab11471183' > "$AOSP/common/.scmversion"
 
 export ARCH=arm64 LLVM=1 LLVM_IAS=1
+# Match build.config.aarch64. In this kernel, Clang's Kconfig target flags
+# are derived from CROSS_COMPILE. Without it, feature probes can target the
+# x86-64 host and incorrectly discard PAC/BTI/MTE/LTO/CFI/SCS/KASAN_HW_TAGS.
+export CROSS_COMPILE=aarch64-linux-gnu-
+export CROSS_COMPILE_COMPAT=arm-linux-gnueabi-
 export SOURCE_DATE_EPOCH=1708377642
 export KBUILD_BUILD_TIMESTAMP='Mon Feb 19 21:20:42 UTC 2024'
 export KBUILD_BUILD_USER=build-user
@@ -116,8 +121,10 @@ export KBUILD_BUILD_VERSION=1
 # Regenerate the stock configuration, restore its original whitelist path, and
 # require the result to be byte-identical to the user's verified PD2A config.
 make -C "$AOSP/common" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 gki_defconfig
+cp "$KERNEL_OUT/.config" "$ARTIFACTS/generated-defconfig.config"
 "$AOSP/common/scripts/config" --file "$KERNEL_OUT/.config" \
   --set-str UNUSED_KSYMS_WHITELIST "$ORIGINAL_WHITELIST"
+cp "$KERNEL_OUT/.config" "$ARTIFACTS/pre-olddefconfig.config"
 make -C "$AOSP/common" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
 ACTUAL_CONFIG_SHA256="$(sha256sum "$KERNEL_OUT/.config" | awk '{print $1}')"
 cp "$KERNEL_OUT/.config" "$ARTIFACTS/verified-input.config"
