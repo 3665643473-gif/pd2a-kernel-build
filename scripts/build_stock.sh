@@ -123,6 +123,8 @@ export KBUILD_BUILD_VERSION=1
 make -C "$AOSP/common" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 gki_defconfig
 cp "$KERNEL_OUT/.config" "$ARTIFACTS/generated-defconfig.config"
 "$AOSP/common/scripts/config" --file "$KERNEL_OUT/.config" \
+  -d UNUSED_SYMBOLS \
+  -e TRIM_UNUSED_KSYMS \
   --set-str UNUSED_KSYMS_WHITELIST "$ORIGINAL_WHITELIST"
 cp "$KERNEL_OUT/.config" "$ARTIFACTS/pre-olddefconfig.config"
 make -C "$AOSP/common" O="$KERNEL_OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
